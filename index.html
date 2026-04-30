@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AMM I — Hệ thống mạng WLAN Doanh nghiệp</title>
+<meta name="description" content="Đồ án AMM I: Xây dựng, vận hành, bảo mật hệ thống mạng không dây cho doanh nghiệp 500 PC"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════
+   RESET & ROOT
+═══════════════════════════════════════════════ */
+*,::before,::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#04080f;
+  --bg1:#070d1a;
+  --bg2:#0a1220;
+  --bg3:#0d1829;
+  --surface:rgba(255,255,255,0.03);
+  --surface2:rgba(255,255,255,0.06);
+  --border:rgba(255,255,255,0.06);
+  --border2:rgba(255,255,255,0.11);
+  --c:rgba(255,255,255,0.88);
+  --c2:rgba(255,255,255,0.55);
+  --c3:rgba(255,255,255,0.3);
+  --c4:rgba(255,255,255,0.15);
+  --accent:#0ff4c6;
+  --accent2:#00b4d8;
+  --accent3:#7b2fff;
+  --blue:#2563eb;
+  --blue2:#3b82f6;
+  --cyan:#06b6d4;
+  --green:#10b981;
+  --amber:#f59e0b;
+  --red:#ef4444;
+  --orange:#f97316;
+  --purple:#8b5cf6;
+  --r:12px;
+  --r2:8px;
+  --ff:'Space Grotesk',sans-serif;
+  --fm:'JetBrains Mono',monospace;
+  --fd:'Syne',sans-serif;
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{
+  font-family:var(--ff);
+  background:var(--bg);
+  color:var(--c);
+  min-height:100vh;
+  overflow-x:hidden;
+  line-height:1.6;
+}
+
+/* ═══════════════════════════════════════════════
+   NOISE TEXTURE OVERLAY
+═══════════════════════════════════════════════ */
+body::before{
+  content:'';
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity:.4;
+}
+
+/* ═══════════════════════════════════════════════
+   SCROLL BAR
+═══════════════════════════════════════════════ */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--accent3);border-radius:2px;opacity:.5}
+
+/* ═══════════════════════════════════════════════
+   NAVBAR
+═══════════════════════════════════════════════ */
+#nav{
+  position:fixed;top:0;left:0;right:0;z-index:999;
+  height:56px;
+  background:rgba(4,8,15,0.85);
+  backdrop-filter:blur(20px) saturate(180%);
+  border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;
+  padding:0 2rem;
+  gap:0;
+}
+.nav-brand{
+  font-family:var(--fd);
+  font-size:1.1rem;font-weight:800;
+  letter-spacing:-.01em;
+  color:var(--accent);
+  margin-right:2.5rem;
+  flex-shrink:0;
+  text-shadow:0 0 20px rgba(15,244,198,.35);
+}
+.nav-brand span{color:var(--c2);font-weight:700}
+.nav-tabs{display:flex;align-items:stretch;height:56px;overflow-x:auto;flex:1;scrollbar-width:none}
+.nav-tabs::-webkit-scrollbar{display:none}
+.nav-tab{
+  display:flex;align-items:center;
+  padding:0 1.1rem;
+  font-size:.78rem;font-weight:500;
+  color:var(--c3);
+  border:none;background:none;cursor:pointer;
+  border-bottom:2px solid transparent;
+  white-space:nowrap;
+  transition:color .15s,border-color .15s;
+  letter-spacing:.02em;
+  font-family:var(--ff);
+}
+.nav-tab:hover{color:var(--c2);border-bottom-color:var(--border2)}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.nav-right{
+  margin-left:auto;flex-shrink:0;
+  display:flex;align-items:center;gap:.6rem;
+}
+.nav-pill{
+  font-family:var(--fm);font-size:.65rem;font-weight:500;
+  background:rgba(15,244,198,.08);
+  color:var(--accent);
+  border:1px solid rgba(15,244,198,.18);
+  padding:3px 10px;border-radius:20px;
+  letter-spacing:.04em;
+}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);animation:blink 2.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* ═══════════════════════════════════════════════
+   MAIN LAYOUT
+═══════════════════════════════════════════════ */
+main{position:relative;z-index:1;padding-top:56px}
+.page{display:none;opacity:0;transition:opacity .25s}
+.page.active{display:block;opacity:1}
+.wrap{max-width:1080px;margin:0 auto;padding:3rem 1.5rem 5rem}
+
+/* ═══════════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════════ */
+.hero{
+  padding:4.5rem 0 3.5rem;
+  position:relative;
+}
+.hero-grid-lines{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(15,244,198,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15,244,198,.035) 1px, transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black,transparent);
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:.5rem;
+  font-family:var(--fm);font-size:.7rem;font-weight:500;
+  color:var(--accent);
+  background:rgba(15,244,198,.07);
+  border:1px solid rgba(15,244,198,.15);
+  padding:5px 14px;border-radius:20px;
+  margin-bottom:1.6rem;
+  letter-spacing:.06em;text-transform:uppercase;
+}
+.hero h1{
+  font-family:var(--fd);
+  font-size:clamp(2.2rem,6vw,3.8rem);
+  font-weight:800;line-height:1.08;
+  letter-spacing:-.03em;
+  margin-bottom:1rem;
+}
+.hero h1 .line2{
+  display:block;
+  background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 50%,var(--accent3) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub{
+  font-size:1rem;color:var(--c2);max-width:560px;
+  line-height:1.7;margin-bottom:2.5rem;
+  font-weight:400;
+}
+.hero-stats{
+  display:flex;flex-wrap:wrap;gap:1rem;
+}
+.hstat{
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:var(--r);
+  padding:1.2rem 1.5rem;
+  min-width:110px;
+  transition:border-color .2s,background .2s;
+}
+.hstat:hover{background:var(--surface2);border-color:rgba(15,244,198,.2)}
+.hstat-num{
+  font-family:var(--fd);
+  font-size:1.9rem;font-weight:800;
+  color:var(--accent);line-height:1;
+  letter-spacing:-.03em;
+  text-shadow:0 0 20px rgba(15,244,198,.3);
+}
+.hstat-label{font-size:.72rem;color:var(--c3);margin-top:.3rem;letter-spacing:.03em;font-weight:500}
+
+/* ═══════════════════════════════════════════════
+   SECTION TITLE
+═══════════════════════════════════════════════ */
+.sec{margin-bottom:3rem}
+.sec-head{
+  display:flex;align-items:baseline;gap:.75rem;
+  margin-bottom:1.5rem;padding-bottom:.9rem;
+  border-bottom:1px solid var(--border);
+}
+.sec-num{
+  font-family:var(--fm);font-size:.65rem;
+  color:var(--accent);opacity:.7;letter-spacing:.06em;
+}
+.sec-title{
+  font-family:var(--fd);font-size:1.15rem;font-weight:700;
+  letter-spacing:-.01em;
+}
+.sec-badge{
+  margin-left:auto;
+  font-family:var(--fm);font-size:.62rem;
+  color:var(--c3);
+  background:var(--surface);border:1px solid var(--border);
+  padding:2px 9px;border-radius:10px;letter-spacing:.04em;
+}
+
+/* ═══════════════════════════════════════════════
+   CARDS
+═══════════════════════════════════════════════ */
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.9rem}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:.9rem}
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r);padding:1.4rem;
+  position:relative;overflow:hidden;
+  transition:border-color .2s,transform .2s,background .2s;
+}
+.card::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at top left,rgba(15,244,198,.04),transparent 60%);
+  opacity:0;transition:opacity .3s;
+}
+.card:hover{transform:translateY(-2px);border-color:rgba(15,244,198,.18);background:var(--surface2)}
+.card:hover::before{opacity:1}
+.card-icon{font-size:1.5rem;margin-bottom:.8rem}
+.card h3{font-size:.88rem;font-weight:600;margin-bottom:.4rem;letter-spacing:-.01em}
+.card p{font-size:.8rem;color:var(--c2);line-height:1.65}
+
+/* highlight card */
+.card.hi{
+  background:linear-gradient(135deg,rgba(15,244,198,.07),rgba(123,47,255,.05));
+  border-color:rgba(15,244,198,.15);
+}
+
+/* ═══════════════════════════════════════════════
+   TABLE
+═══════════════════════════════════════════════ */
+.tbl-wrap{
+  overflow-x:auto;border-radius:var(--r);
+  border:1px solid var(--border);
+  margin-bottom:1.5rem;
+}
+table{width:100%;border-collapse:collapse;font-size:.8rem;min-width:480px}
+thead th{
+  background:rgba(255,255,255,0.03);
+  padding:.6rem 1rem;text-align:left;
+  font-family:var(--fm);font-size:.63rem;font-weight:500;
+  text-transform:uppercase;letter-spacing:.07em;
+  color:var(--c3);border-bottom:1px solid var(--border2);
+  white-space:nowrap;
+}
+tbody td{padding:.65rem 1rem;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--surface)}
+td code{
+  font-family:var(--fm);font-size:.72rem;
+  background:rgba(255,255,255,.05);
+  padding:1px 6px;border-radius:4px;color:var(--accent);
+}
+
+/* ═══════════════════════════════════════════════
+   BADGES
+═══════════════════════════════════════════════ */
+.badge{
+  display:inline-flex;align-items:center;
+  font-family:var(--fm);font-size:.62rem;font-weight:500;
+  padding:2px 8px;border-radius:5px;letter-spacing:.03em;
+  white-space:nowrap;
+}
+.b-blue{background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.2)}
+.b-green{background:rgba(16,185,129,.1);color:#6ee7b7;border:1px solid rgba(16,185,129,.18)}
+.b-amber{background:rgba(245,158,11,.1);color:#fcd34d;border:1px solid rgba(245,158,11,.18)}
+.b-purple{background:rgba(139,92,246,.1);color:#c4b5fd;border:1px solid rgba(139,92,246,.18)}
+.b-cyan{background:rgba(6,182,212,.1);color:#67e8f9;border:1px solid rgba(6,182,212,.18)}
+.b-orange{background:rgba(249,115,22,.1);color:#fdba74;border:1px solid rgba(249,115,22,.18)}
+.b-red{background:rgba(239,68,68,.1);color:#fca5a5;border:1px solid rgba(239,68,68,.18)}
+.b-ghost{background:rgba(255,255,255,.05);color:var(--c2);border:1px solid var(--border2)}
+
+/* ═══════════════════════════════════════════════
+   DEVICE LIST
+═══════════════════════════════════════════════ */
+.device-list{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1.5rem}
+.device{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r2);padding:.85rem 1rem;
+  display:flex;gap:.9rem;align-items:flex-start;
+  transition:border-color .15s,background .15s;
+}
+.device:hover{border-color:var(--border2);background:var(--surface2)}
+.device-ico{font-size:1.2rem;flex-shrink:0;margin-top:1px}
+.device-info h4{font-size:.83rem;font-weight:600;margin-bottom:.2rem}
+.device-info p{font-size:.76rem;color:var(--c2);line-height:1.6}
+.device-tag{margin-left:auto;flex-shrink:0}
+
+/* ═══════════════════════════════════════════════
+   VLAN ROWS
+═══════════════════════════════════════════════ */
+.vlan-list{display:flex;flex-direction:column;gap:.35rem;margin-bottom:1.5rem}
+.vlan-row{
+  display:grid;align-items:center;
+  grid-template-columns:80px 1fr auto auto;
+  gap:.75rem;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r2);padding:.6rem .9rem;
+  font-size:.8rem;transition:background .15s;
+}
+.vlan-row:hover{background:var(--surface2)}
+.vlan-id{
+  font-family:var(--fm);font-size:.68rem;font-weight:600;
+  padding:3px 0;border-radius:5px;text-align:center;
+}
+.vlan-name{font-weight:500;letter-spacing:-.01em}
+.vlan-ip{font-family:var(--fm);font-size:.7rem;color:var(--c3)}
+.vlan-dept{flex-shrink:0}
+
+/* ═══════════════════════════════════════════════
+   STEPS
+═══════════════════════════════════════════════ */
+.steps{display:flex;flex-direction:column;gap:0}
+.step{display:flex;gap:1.25rem;position:relative;padding-bottom:1.75rem}
+.step:last-child{padding-bottom:0}
+.step:last-child .step-line{display:none}
+.step-left{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.step-num{
+  width:34px;height:34px;border-radius:50%;
+  background:linear-gradient(135deg,rgba(15,244,198,.15),rgba(123,47,255,.1));
+  border:1px solid rgba(15,244,198,.25);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--fm);font-size:.72rem;font-weight:600;
+  color:var(--accent);flex-shrink:0;
+}
+.step-line{flex:1;width:1px;background:linear-gradient(to bottom,rgba(15,244,198,.15),transparent);margin-top:4px}
+.step-body{flex:1;padding-top:5px}
+.step-body h4{font-size:.88rem;font-weight:600;margin-bottom:.35rem;letter-spacing:-.01em}
+.step-body p{font-size:.79rem;color:var(--c2);line-height:1.65}
+
+/* ═══════════════════════════════════════════════
+   CODE BLOCKS
+═══════════════════════════════════════════════ */
+.code-block{
+  background:#030712;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:var(--r);
+  overflow:hidden;margin-bottom:1.2rem;
+}
+.code-header{
+  display:flex;align-items:center;gap:.6rem;
+  padding:.6rem 1rem;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  background:rgba(255,255,255,.025);
+}
+.code-header-title{font-family:var(--fm);font-size:.68rem;color:var(--c3);flex:1;letter-spacing:.03em}
+.code-dots{display:flex;gap:5px}
+.code-dot{width:10px;height:10px;border-radius:50%}
+.code-dot:nth-child(1){background:#ef4444}
+.code-dot:nth-child(2){background:#f59e0b}
+.code-dot:nth-child(3){background:#10b981}
+.code-body{
+  padding:1.2rem 1.25rem;
+  font-family:var(--fm);font-size:.75rem;
+  line-height:1.9;color:#8b9cb8;
+  overflow-x:auto;
+}
+.code-body .cm{color:#374151}
+.code-body .kw{color:#06b6d4}
+.code-body .vl{color:#10b981}
+.code-body .ag{color:#f59e0b}
+.code-body .st{color:#a78bfa}
+
+/* ═══════════════════════════════════════════════
+   INFO / WARN BOXES
+═══════════════════════════════════════════════ */
+.info-box{
+  background:rgba(15,244,198,.05);
+  border:1px solid rgba(15,244,198,.12);
+  border-left:3px solid var(--accent);
+  border-radius:0 var(--r2) var(--r2) 0;
+  padding:.9rem 1.1rem;
+  font-size:.8rem;line-height:1.7;color:var(--c2);
+  margin-bottom:1.2rem;
+}
+.warn-box{
+  background:rgba(245,158,11,.05);
+  border:1px solid rgba(245,158,11,.12);
+  border-left:3px solid var(--amber);
+  border-radius:0 var(--r2) var(--r2) 0;
+  padding:.9rem 1.1rem;
+  font-size:.8rem;line-height:1.7;color:var(--c2);
+  margin-bottom:1.2rem;
+}
+
+/* ═══════════════════════════════════════════════
+   DIAGRAM PANELS
+═══════════════════════════════════════════════ */
+.diagram-panel{
+  background:#030810;
+  border:1px solid var(--border2);
+  border-radius:var(--r);
+  overflow:hidden;
+  margin-bottom:1.5rem;
+}
+.diagram-bar{
+  display:flex;align-items:center;gap:.75rem;
+  padding:.65rem 1.1rem;
+  border-bottom:1px solid var(--border);
+  background:rgba(255,255,255,.02);
+}
+.diagram-bar-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:blink 2.5s infinite}
+.diagram-bar-title{
+  font-family:var(--fm);font-size:.65rem;color:var(--c3);
+  letter-spacing:.06em;text-transform:uppercase;
+}
+.diagram-body{overflow-x:auto;padding:.5rem}
+.diagram-body svg{display:block;width:100%;height:auto}
+
+/* ═══════════════════════════════════════════════
+   DIVIDER
+═══════════════════════════════════════════════ */
+.divider{
+  height:1px;background:var(--border);
+  margin:2.5rem 0;
+}
+.sub-head{
+  font-family:var(--fm);font-size:.65rem;font-weight:500;
+  color:var(--c3);text-transform:uppercase;letter-spacing:.1em;
+  margin:1.5rem 0 .7rem;
+}
+
+/* ═══════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════ */
+.site-footer{
+  position:relative;z-index:1;
+  border-top:1px solid var(--border);
+  padding:2rem 1.5rem;
+  text-align:center;
+  font-family:var(--fm);font-size:.68rem;color:var(--c4);
+  letter-spacing:.04em;
+  background:rgba(255,255,255,.01);
+}
+.site-footer a{color:var(--accent);text-decoration:none;opacity:.7}
+.site-footer a:hover{opacity:1}
+
+/* ═══════════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.page.active .wrap>*{animation:fadeUp .35s ease both}
+.page.active .wrap>*:nth-child(1){animation-delay:.0s}
+.page.active .wrap>*:nth-child(2){animation-delay:.05s}
+.page.active .wrap>*:nth-child(3){animation-delay:.1s}
+.page.active .wrap>*:nth-child(4){animation-delay:.15s}
+.page.active .wrap>*:nth-child(5){animation-delay:.18s}
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════ */
+@media(max-width:640px){
+  #nav{padding:0 1rem}
+  .nav-brand{margin-right:1.2rem}
+  .wrap{padding:2rem 1rem 4rem}
+  .hero{padding:2.5rem 0 2rem}
+  .vlan-row{grid-template-columns:72px 1fr;grid-template-rows:auto auto}
+  .vlan-ip,.vlan-dept{grid-column:2}
+}
+</style>
+</head>
+<body>
+
+<!-- ─────────────────────────── NAVBAR ──────────────────────── -->
+<nav id="nav">
+  <div class="nav-brand">AMM<span>·I</span></div>
+  <div class="nav-tabs" id="navTabs">
+    <button class="nav-tab active" data-page="overview">Tổng quan</button>
+    <button class="nav-tab" data-page="infra">Hạ tầng</button>
+    <button class="nav-tab" data-page="vlan">VLAN</button>
+    <button class="nav-tab" data-page="security">Bảo mật</button>
+    <button class="nav-tab" data-page="diagram">Sơ đồ</button>
+    <button class="nav-tab" data-page="deploy">Triển khai</button>
+    <button class="nav-tab" data-page="config">Cấu hình</button>
+  </div>
+  <div class="nav-right">
+    <span class="nav-dot"></span>
+    <span class="nav-pill">~500 PC</span>
+  </div>
+</nav>
+
+<main>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE: TỔNG QUAN
+════════════════════════════════════════════════════════════ -->
+<div class="page active" id="page-overview">
+<div class="wrap">
+
+  <section class="hero">
+    <div class="hero-grid-lines"></div>
+    <div class="hero-eyebrow"><span class="nav-dot"></span>Đồ án AMM I — Đang triển khai</div>
+    <h1>
+      Kiến trúc mạng
+      <span class="line2">WLAN Doanh nghiệp</span>
+    </h1>
+    <p class="hero-sub">
+      Xây dựng, vận hành, bảo mật và xác thực hệ thống mạng không dây quy mô 500 thiết bị — tích hợp Roaming liền mạch, xác thực RADIUS 802.1X, phân vùng 10 VLAN và hệ thống IoT độc lập.
+    </p>
+    <div class="hero-stats">
+      <div class="hstat"><div class="hstat-num">500</div><div class="hstat-label">PC / Thiết bị</div></div>
+      <div class="hstat"><div class="hstat-num">10</div><div class="hstat-label">VLAN</div></div>
+      <div class="hstat"><div class="hstat-num">3</div><div class="hstat-label">Tầng mạng</div></div>
+      <div class="hstat"><div class="hstat-num">802.1X</div><div class="hstat-label">Xác thực</div></div>
+      <div class="hstat"><div class="hstat-num">L3</div><div class="hstat-label">Core Switch</div></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <span class="sec-title">Mục tiêu đồ án</span>
+    </div>
+    <div class="grid-3">
+      <div class="card hi">
+        <div class="card-icon">🏗️</div>
+        <h3>Xây dựng hạ tầng</h3>
+        <p>Thiết kế kiến trúc 3 tầng: Core Switch L3, Access Switch và tầng WLAN/Endpoint hoàn chỉnh cho 500 người dùng.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔄</div>
+        <h3>Roaming liền mạch</h3>
+        <p>WLC gom tất cả AP thành 1 hệ thống — Fast Roaming 802.11r/OKC, người dùng di chuyển không mất kết nối.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔒</div>
+        <h3>Bảo mật đa lớp</h3>
+        <p>APT Protection tại Core, ACL tại Access, xác thực 802.1X qua RADIUS, phân vùng VLAN nghiêm ngặt.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">✅</div>
+        <h3>Xác thực tập trung</h3>
+        <p>RADIUS Server xác thực 802.1X, DHCP tự động tại Core Switch, DNS phân giải tên miền nội bộ.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📱</div>
+        <h3>Hệ thống IoT</h3>
+        <p>Camera, cảm biến, màn hình thông minh — cách ly hoàn toàn trong VLAN 40, không thể truy cập mạng nội bộ.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📡</div>
+        <h3>Quản lý tập trung</h3>
+        <p>WLC quản lý toàn bộ AP từ một điểm — cấu hình, giám sát, cập nhật firmware đồng loạt tức thời.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <span class="sec-title">Cấu trúc hồ sơ đồ án</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Mã</th><th>Hồ sơ</th><th>Nội dung chính</th><th>Trạng thái</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="badge b-blue">HS</span></td><td><strong>Hồ sơ</strong></td><td>Tổng quan dự án, phạm vi, yêu cầu kỹ thuật, ngân sách</td><td><span class="badge b-green">Hoàn thiện</span></td></tr>
+          <tr><td><span class="badge b-cyan">DA</span></td><td><strong>Đồ án</strong></td><td>Thiết kế kiến trúc, sơ đồ mạng, VLAN plan, IP addressing</td><td><span class="badge b-amber">Đang thực hiện</span></td></tr>
+          <tr><td><span class="badge b-purple">TC</span></td><td><strong>Thi công</strong></td><td>Site survey, lắp đặt, cáp hóa, kiểm thử từng giai đoạn</td><td><span class="badge b-amber">Đang thực hiện</span></td></tr>
+          <tr><td><span class="badge b-orange">KT</span></td><td><strong>Kỹ thuật</strong></td><td>Tài liệu vận hành, runbook, hướng dẫn bảo trì, SLA</td><td><span class="badge b-amber">Đang thực hiện</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE: HẠ TẦNG
+════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-infra">
+<div class="wrap">
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <span class="sec-title">Kiến trúc hạ tầng mạng</span>
+      <span class="sec-badge">3-Tier Architecture</span>
+    </div>
+    <div class="info-box">
+      Kiến trúc phân tầng <strong>Core → Access → WLAN/Endpoint</strong>. DHCP Server tích hợp tại Core Switch L3 (không dùng server riêng) giúp giảm độ trễ và tập trung quản lý. Mỗi tầng độc lập, bảo mật phân vùng rõ ràng.
+    </div>
+
+    <div class="sub-head">Tầng lõi — Core Layer</div>
+    <div class="device-list">
+      <div class="device">
+        <div class="device-ico">🔁</div>
+        <div class="device-info">
+          <h4>2× Core Switch L3 (Stacked / Clustered)</h4>
+          <p>Định tuyến inter-VLAN, gateway tập trung cho tất cả VLAN. DHCP Server và DNS Relay chạy tại đây — kết nối uplink đến 4 Access Switch qua trunk 802.1Q. High Availability với Stack, failover tự động.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-blue">Layer 3</span></div>
+      </div>
+      <div class="device">
+        <div class="device-ico">📡</div>
+        <div class="device-info">
+          <h4>1× Wireless LAN Controller (WLC)</h4>
+          <p>Quản lý tập trung toàn bộ AP qua CAPWAP tunnel — gom nhiều AP vật lý thành 1 hệ thống logic, điều phối Fast Roaming liền mạch, cấu hình SSID→VLAN mapping tập trung.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-cyan">CAPWAP</span></div>
+      </div>
+      <div class="device">
+        <div class="device-ico">🔐</div>
+        <div class="device-info">
+          <h4>1× RADIUS Server</h4>
+          <p>Xác thực 802.1X tập trung — EAP-TLS / PEAP-MSCHAPv2. Trả về VLAN ID động (Tunnel-Pvt-Group-ID) sau xác thực. Tích hợp Active Directory hoặc local user database.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-purple">802.1X</span></div>
+      </div>
+      <div class="device">
+        <div class="device-ico">🌐</div>
+        <div class="device-info">
+          <h4>DHCP Server — tích hợp Core Switch</h4>
+          <p>Cấp IP tự động cho 10 VLAN qua pool riêng biệt. Excluded-address loại trừ dải tĩnh (gateway, server, printer). Tích hợp DHCP Snooping bảo vệ mạng.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-green">Built-in</span></div>
+      </div>
+      <div class="device">
+        <div class="device-ico">🔍</div>
+        <div class="device-info">
+          <h4>1× DNS Server</h4>
+          <p>Phân giải tên miền nội bộ (amm1.local). Hỗ trợ forward/reverse lookup. Tích hợp với DHCP để tự động cập nhật DNS record khi thiết bị nhận IP.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-amber">Internal DNS</span></div>
+      </div>
+      <div class="device">
+        <div class="device-ico">🛡️</div>
+        <div class="device-info">
+          <h4>APT Protection Module</h4>
+          <p>Advanced Persistent Threat protection — phân tích lưu lượng bất thường tại Core, phát hiện lateral movement, ngăn C&C traffic và data exfiltration khỏi nội mạng.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-red">Security</span></div>
+      </div>
+    </div>
+
+    <div class="sub-head">Tầng truy cập — Access Layer</div>
+    <div class="device-list">
+      <div class="device">
+        <div class="device-ico">🔌</div>
+        <div class="device-info">
+          <h4>4× Access Switch L2</h4>
+          <p>Phục vụ 5 phòng ban: Hành chính (NS), Đồ án (DA), Thi công (TC), Kỹ thuật (KT), IoT Zone. Trunk port lên Core, access port theo VLAN phòng ban. Hỗ trợ PoE+ cho AP.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-ghost">Layer 2</span></div>
+      </div>
+      <div class="device">
+        <div class="device-ico">📋</div>
+        <div class="device-info">
+          <h4>Access Control List (ACL) per Port</h4>
+          <p>ACL inbound/outbound trên từng port — kiểm soát theo IP, subnet, port, protocol. Ngăn VLAN hopping, ARP spoofing, và truy cập trái phép giữa các phòng ban.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-red">ACL</span></div>
+      </div>
+      <div class="device">
+        <div class="device-ico">🔒</div>
+        <div class="device-info">
+          <h4>Port Security + STP Guard + DAI</h4>
+          <p>Port-security giới hạn MAC per port, BPDU Guard ngăn loop khi cắm switch lạ, Dynamic ARP Inspection + DHCP Snooping bảo vệ từng VLAN.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-orange">L2 Sec</span></div>
+      </div>
+    </div>
+
+    <div class="sub-head">Tầng WLAN & Thiết bị đầu cuối</div>
+    <div class="device-list">
+      <div class="device">
+        <div class="device-ico">📶</div>
+        <div class="device-info">
+          <h4>Cụm AP vật lý — WLC Managed</h4>
+          <p>AP 802.11ax (Wi-Fi 6), WPA3-Enterprise, MU-MIMO, BSS Coloring — phân tán toàn toà nhà. WLC quản lý tập trung: 1 SSID thống nhất, roaming liền mạch giữa AP.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-cyan">Wi-Fi 6</span></div>
+      </div>
+      <div class="device">
+        <div class="device-ico">💻</div>
+        <div class="device-info">
+          <h4>~500 PC / Laptop</h4>
+          <p>Kết nối WLAN, xác thực 802.1X qua Supplicant, nhận IP từ DHCP Core theo VLAN được RADIUS chỉ định. Hỗ trợ cả kết nối có dây qua Access Switch.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-blue">Endpoint</span></div>
+      </div>
+      <div class="device">
+        <div class="device-ico">🔧</div>
+        <div class="device-info">
+          <h4>Thiết bị IoT — VLAN 40</h4>
+          <p>Camera IP, cảm biến môi trường, màn hình thông minh — cách ly hoàn toàn trong VLAN 40. ACL nghiêm ngặt: IoT không truy cập mạng nội bộ, chỉ giao tiếp với server quản lý IoT.</p>
+        </div>
+        <div class="device-tag"><span class="badge b-orange">IoT</span></div>
+      </div>
+    </div>
+
+  </section>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE: VLAN
+════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-vlan">
+<div class="wrap">
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <span class="sec-title">Phân vùng VLAN</span>
+      <span class="sec-badge">10 VLANs</span>
+    </div>
+    <div class="info-box">
+      10 VLAN phân vùng theo phòng ban và loại thiết bị. DHCP Pool cấu hình tại Core Switch L3 (không cần DHCP server riêng). Inter-VLAN routing kiểm soát bằng ACL tại Core — các phòng ban không tự do truy cập lẫn nhau.
+    </div>
+
+    <div class="vlan-list">
+      <div class="vlan-row">
+        <span class="vlan-id" style="background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.25)">VLAN 10</span>
+        <span class="vlan-name">Quản lý mạng (Management)</span>
+        <span class="vlan-ip">192.168.10.0/24</span>
+        <span class="vlan-dept"><span class="badge b-blue">MGMT</span></span>
+      </div>
+      <div class="vlan-row">
+        <span class="vlan-id" style="background:rgba(16,185,129,.12);color:#6ee7b7;border:1px solid rgba(16,185,129,.22)">VLAN 20</span>
+        <span class="vlan-name">PC người dùng — Phòng DA</span>
+        <span class="vlan-ip">192.168.20.0/24</span>
+        <span class="vlan-dept"><span class="badge b-green">DA</span></span>
+      </div>
+      <div class="vlan-row">
+        <span class="vlan-id" style="background:rgba(139,92,246,.12);color:#c4b5fd;border:1px solid rgba(139,92,246,.22)">VLAN 30</span>
+        <span class="vlan-name">Quản lý WLAN / Phòng TC</span>
+        <span class="vlan-ip">192.168.30.0/24</span>
+        <span class="vlan-dept"><span class="badge b-purple">TC / WLAN</span></span>
+      </div>
+      <div class="vlan-row">
+        <span class="vlan-id" style="background:rgba(249,115,22,.12);color:#fdba74;border:1px solid rgba(249,115,22,.22)">VLAN 40</span>
+        <span class="vlan-name">IoT Devices — Cách ly hoàn toàn</span>
+        <span class="vlan-ip">192.168.40.0/24</span>
+        <span class="vlan-dept"><span class="badge b-orange">IoT</span></span>
+      </div>
+      <div class="vlan-row">
+        <span class="vlan-id" style="background:rgba(245,158,11,.12);color:#fcd34d;border:1px solid rgba(245,158,11,.22)">VLAN 50</span>
+        <span class="vlan-name">Phòng Kỹ thuật (KT)</span>
+        <span class="vlan-ip">192.168.50.0/24</span>
+        <span class="vlan-dept"><span class="badge b-amber">KT</span></span>
+      </div>
+      <div class="vlan-row">
+        <span class="vlan-id" style="background:rgba(6,182,212,.1);color:#67e8f9;border:1px solid rgba(6,182,212,.2)">VLAN 60</span>
+        <span class="vlan-name">Phòng Hành chính (NS)</span>
+        <span class="vlan-ip">192.168.60.0/24</span>
+        <span class="vlan-dept"><span class="badge b-cyan">NS</span></span>
+      </div>
+      <div class="vlan-row">
+        <span class="vlan-id" style="background:rgba(139,92,246,.08);color:#a78bfa;border:1px solid rgba(139,92,246,.15)">VLAN 70</span>
+        <span class="vlan-name">Server Farm</span>
+        <span class="vlan-ip">192.168.70.0/24</span>
+        <span class="vlan-dept"><span class="badge b-purple">SRV</span></span>
+      </div>
+      <div class="vlan-row">
+        <span class="vlan-id" style="background:rgba(16,185,129,.07);color:#34d399;border:1px solid rgba(16,185,129,.15)">VLAN 80</span>
+        <span class="vlan-name">Guest / Khách (Internet only)</span>
+        <span class="vlan-ip">192.168.80.0/24</span>
+        <span class="vlan-dept"><span class="badge b-green">GUEST</span></span>
+      </div>
+      <div class="vlan-row">
+        <span class="vlan-id" style="background:rgba(255,255,255,.05);color:#94a3b8;border:1px solid rgba(255,255,255,.1)">VLAN 90</span>
+        <span class="vlan-name">Dự phòng mở rộng</span>
+        <span class="vlan-ip">192.168.90.0/24</span>
+        <span class="vlan-dept"><span class="badge b-ghost">RES</span></span>
+      </div>
+      <div class="vlan-row">
+        <span class="vlan-id" style="background:rgba(239,68,68,.12);color:#fca5a5;border:1px solid rgba(239,68,68,.22)">VLAN 99</span>
+        <span class="vlan-name">Native / Blackhole — Bảo mật trunk</span>
+        <span class="vlan-ip">Không sử dụng</span>
+        <span class="vlan-dept"><span class="badge b-red">SEC</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <span class="sec-title">DHCP Pool tại Core Switch L3</span>
+    </div>
+    <div class="warn-box">
+      ⚠ <strong>DHCP đã chuyển về Core Switch:</strong> Không còn dùng DHCP Server riêng. Cấu hình <code>ip dhcp pool</code> và <code>ip dhcp excluded-address</code> trực tiếp trên Core SW L3. Đảm bảo excluded đủ dải IP tĩnh: gateway, RADIUS (.10), WLC (.20), DNS (.53), servers.
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>VLAN</th><th>Pool Name</th><th>Network</th><th>Gateway</th><th>DNS</th><th>Lease</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="badge b-blue">10</span></td><td><code>POOL_MGMT</code></td><td>192.168.10.0/24</td><td>192.168.10.1</td><td>192.168.70.53</td><td>1d</td></tr>
+          <tr><td><span class="badge b-green">20</span></td><td><code>POOL_DA</code></td><td>192.168.20.0/24</td><td>192.168.20.1</td><td>192.168.70.53</td><td>1d</td></tr>
+          <tr><td><span class="badge b-purple">30</span></td><td><code>POOL_WLAN</code></td><td>192.168.30.0/24</td><td>192.168.30.1</td><td>192.168.70.53</td><td>8h</td></tr>
+          <tr><td><span class="badge b-orange">40</span></td><td><code>POOL_IOT</code></td><td>192.168.40.0/24</td><td>192.168.40.1</td><td>192.168.70.53</td><td>12h</td></tr>
+          <tr><td><span class="badge b-amber">50</span></td><td><code>POOL_KT</code></td><td>192.168.50.0/24</td><td>192.168.50.1</td><td>192.168.70.53</td><td>1d</td></tr>
+          <tr><td><span class="badge b-cyan">60</span></td><td><code>POOL_NS</code></td><td>192.168.60.0/24</td><td>192.168.60.1</td><td>192.168.70.53</td><td>1d</td></tr>
+          <tr><td><span class="badge b-green">80</span></td><td><code>POOL_GUEST</code></td><td>192.168.80.0/24</td><td>192.168.80.1</td><td>8.8.8.8</td><td>4h</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE: BẢO MẬT
+════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-security">
+<div class="wrap">
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <span class="sec-title">Hệ thống bảo mật đa lớp</span>
+    </div>
+    <div class="grid-3">
+      <div class="card hi">
+        <div class="card-icon">🛡️</div>
+        <h3>APT Protection — Core</h3>
+        <p>Advanced Persistent Threat detection tại Core Switch — phân tích traffic bất thường, ngăn lateral movement, C&C và data exfiltration.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔐</div>
+        <h3>RADIUS 802.1X</h3>
+        <p>Xác thực port-based — thiết bị phải EAP-TLS/PEAP trước khi vào mạng. Không xác thực = không IP, không kết nối.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📋</div>
+        <h3>ACL tại Access Switch</h3>
+        <p>Kiểm soát inbound/outbound theo IP/port/protocol. Ngăn VLAN hopping, truy cập trái phép giữa phòng ban.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔒</div>
+        <h3>VLAN Segmentation</h3>
+        <p>10 VLAN độc lập — IoT cách ly hoàn toàn, VLAN 99 blackhole cho native trunk. Inter-VLAN chỉ qua Core với ACL.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔑</div>
+        <h3>WPA3-Enterprise</h3>
+        <p>SAE chống dictionary attack, PMF bắt buộc bảo vệ management frame, mã hoá AES-256 cho toàn bộ traffic WLAN.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h3>DAI + DHCP Snooping</h3>
+        <p>Dynamic ARP Inspection validate ARP theo binding table. DHCP Snooping ngăn rogue DHCP server trong mỗi VLAN.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <span class="sec-title">Luồng xác thực 802.1X + RADIUS</span>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-left"><div class="step-num">1</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>Kết nối AP / Port Switch</h4>
+          <p>PC/Laptop kết nối SSID hoặc port có dot1x — AP/Switch gửi EAP-Request/Identity. Lúc này chưa có quyền truy cập mạng, chỉ có EAP traffic được phép qua.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-left"><div class="step-num">2</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>Supplicant phản hồi EAP</h4>
+          <p>Thiết bị (Supplicant) gửi username/password hoặc certificate qua EAP-Response. AP/Switch (Authenticator) chuyển tiếp lên WLC → RADIUS Server qua UDP 1812.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-left"><div class="step-num">3</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>RADIUS Server xác thực</h4>
+          <p>Kiểm tra với Active Directory hoặc local database. Trả về RADIUS Access-Accept kèm <code>Tunnel-Type=VLAN</code>, <code>Tunnel-Medium-Type=802</code>, <code>Tunnel-Pvt-Group-ID=20</code> (VLAN phòng ban tương ứng).</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-left"><div class="step-num">4</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>Gán VLAN động & mở port</h4>
+          <p>AP/Switch nhận VLAN ID từ RADIUS — tự động assign thiết bị vào đúng VLAN phòng ban. Port được authorize, thiết bị có thể gửi DHCP Discover.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-left"><div class="step-num">5</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>DHCP cấp IP từ Core Switch</h4>
+          <p>Core Switch nhận DHCP Discover — cấp IP từ pool tương ứng VLAN. Thiết bị nhận IP, subnet mask, gateway, DNS → online hoàn toàn.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-left"><div class="step-num">6</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>ACL kiểm soát lưu lượng liên tục</h4>
+          <p>Mọi traffic đi qua ACL tại Access Switch và inter-VLAN ACL tại Core. Chỉ các kết nối được phép trong policy mới forward — còn lại drop và log để audit.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE: SƠ ĐỒ
+════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-diagram">
+<div class="wrap">
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <span class="sec-title">Sơ đồ kiến trúc 3 tầng</span>
+    </div>
+    <div class="diagram-panel">
+      <div class="diagram-bar">
+        <span class="diagram-bar-dot"></span>
+        <span class="diagram-bar-title">Tổng quan — Core · Access · WLAN/Endpoint</span>
+      </div>
+      <div class="diagram-body">
+        <svg viewBox="0 0 960 660" xmlns="http://www.w3.org/2000/svg" style="min-width:640px">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M2 2L8 5L2 8" fill="none" stroke="context-stroke" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feComposite in="SourceGraphic" in2="blur" operator="over"/></filter>
+          </defs>
+
+          <!-- Layer backgrounds -->
+          <rect x="12" y="44" width="936" height="148" rx="10" fill="rgba(37,99,235,0.04)" stroke="rgba(37,99,235,0.14)" stroke-width="0.5"/>
+          <rect x="12" y="220" width="936" height="120" rx="10" fill="rgba(6,182,212,0.03)" stroke="rgba(6,182,212,0.12)" stroke-width="0.5"/>
+          <rect x="12" y="368" width="936" height="226" rx="10" fill="rgba(16,185,129,0.03)" stroke="rgba(16,185,129,0.12)" stroke-width="0.5"/>
+
+          <!-- Layer labels -->
+          <text x="28" y="122" fill="rgba(37,99,235,0.35)" font-size="9" font-family="JetBrains Mono,monospace" transform="rotate(-90,28,122)">CORE</text>
+          <text x="28" y="302" fill="rgba(6,182,212,0.35)" font-size="9" font-family="JetBrains Mono,monospace" transform="rotate(-90,28,302)">ACCESS</text>
+          <text x="28" y="490" fill="rgba(16,185,129,0.35)" font-size="9" font-family="JetBrains Mono,monospace" transform="rotate(-90,28,490)">WLAN</text>
+
+          <!-- ===== CORE LAYER ===== -->
+          <!-- APT -->
+          <rect x="44" y="62" width="120" height="56" rx="7" fill="rgba(239,68,68,0.08)" stroke="rgba(239,68,68,0.3)" stroke-width="0.6"/>
+          <text x="104" y="83" text-anchor="middle" fill="rgba(239,68,68,0.9)" font-size="11" font-weight="600" font-family="Space Grotesk,sans-serif">APT Protection</text>
+          <text x="104" y="98" text-anchor="middle" fill="rgba(239,68,68,0.5)" font-size="8.5" font-family="JetBrains Mono,monospace">Core Security</text>
+          <text x="104" y="111" text-anchor="middle" fill="rgba(100,116,139,0.8)" font-size="8">Threat Detection</text>
+
+          <!-- Core Switches -->
+          <rect x="186" y="56" width="190" height="68" rx="7" fill="rgba(37,99,235,0.1)" stroke="rgba(59,130,246,0.45)" stroke-width="0.8"/>
+          <text x="281" y="78" text-anchor="middle" fill="rgba(147,197,253,0.95)" font-size="13" font-weight="700" font-family="Space Grotesk,sans-serif">2× Core Switch L3</text>
+          <text x="281" y="94" text-anchor="middle" fill="rgba(147,197,253,0.55)" font-size="8.5" font-family="JetBrains Mono,monospace">Stacked · Inter-VLAN · DHCP</text>
+          <text x="281" y="108" text-anchor="middle" fill="rgba(100,116,139,0.8)" font-size="8" font-family="JetBrains Mono,monospace">Gateway 192.168.x.1/24</text>
+
+          <!-- WLC -->
+          <rect x="400" y="60" width="148" height="60" rx="7" fill="rgba(6,182,212,0.09)" stroke="rgba(6,182,212,0.35)" stroke-width="0.6"/>
+          <text x="474" y="80" text-anchor="middle" fill="rgba(103,232,249,0.9)" font-size="13" font-weight="700" font-family="Space Grotesk,sans-serif">WLC</text>
+          <text x="474" y="96" text-anchor="middle" fill="rgba(103,232,249,0.5)" font-size="8.5" font-family="JetBrains Mono,monospace">Wireless LAN Controller</text>
+          <text x="474" y="110" text-anchor="middle" fill="rgba(100,116,139,0.8)" font-size="8">Roaming · AP Mgmt · CAPWAP</text>
+
+          <!-- RADIUS -->
+          <rect x="572" y="60" width="148" height="60" rx="7" fill="rgba(139,92,246,0.09)" stroke="rgba(139,92,246,0.35)" stroke-width="0.6"/>
+          <text x="646" y="80" text-anchor="middle" fill="rgba(196,181,253,0.9)" font-size="13" font-weight="700" font-family="Space Grotesk,sans-serif">RADIUS</text>
+          <text x="646" y="96" text-anchor="middle" fill="rgba(196,181,253,0.5)" font-size="8.5" font-family="JetBrains Mono,monospace">Auth Server · 802.1X</text>
+          <text x="646" y="110" text-anchor="middle" fill="rgba(100,116,139,0.8)" font-size="8">EAP-TLS · Dynamic VLAN</text>
+
+          <!-- DNS -->
+          <rect x="742" y="62" width="100" height="38" rx="7" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.28)" stroke-width="0.5"/>
+          <text x="792" y="78" text-anchor="middle" fill="rgba(252,211,77,0.85)" font-size="11" font-weight="600" font-family="Space Grotesk,sans-serif">DNS Server</text>
+          <text x="792" y="92" text-anchor="middle" fill="rgba(100,116,139,0.7)" font-size="8" font-family="JetBrains Mono,monospace">Internal Zone</text>
+
+          <!-- Internet -->
+          <rect x="860" y="58" width="84" height="60" rx="7" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/>
+          <text x="902" y="78" text-anchor="middle" fill="rgba(148,163,184,0.7)" font-size="10" font-weight="600" font-family="Space Grotesk,sans-serif">Internet</text>
+          <text x="902" y="92" text-anchor="middle" fill="rgba(100,116,139,0.6)" font-size="8" font-family="JetBrains Mono,monospace">Firewall/NAT</text>
+          <text x="902" y="108" text-anchor="middle" fill="rgba(100,116,139,0.5)" font-size="8">IPS · VPN</text>
+
+          <!-- Core connections -->
+          <line x1="164" y1="90" x2="186" y2="90" stroke="rgba(239,68,68,0.4)" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="376" y1="90" x2="400" y2="90" stroke="rgba(59,130,246,0.5)" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="548" y1="90" x2="572" y2="90" stroke="rgba(6,182,212,0.5)" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="720" y1="90" x2="742" y2="81" stroke="rgba(139,92,246,0.4)" stroke-width="0.8"/>
+          <line x1="842" y1="88" x2="860" y2="88" stroke="rgba(100,116,139,0.3)" stroke-width="0.8" marker-end="url(#arr)"/>
+
+          <!-- ===== ACCESS LAYER ===== -->
+          <rect x="44"  y="238" width="192" height="66" rx="7" fill="rgba(6,182,212,0.06)" stroke="rgba(6,182,212,0.22)" stroke-width="0.5"/>
+          <text x="140" y="258" text-anchor="middle" fill="rgba(103,232,249,0.8)" font-size="11.5" font-weight="600" font-family="Space Grotesk,sans-serif">Access SW 1</text>
+          <text x="140" y="273" text-anchor="middle" fill="rgba(100,116,139,0.8)" font-size="8.5" font-family="JetBrains Mono,monospace">NS — Hành chính</text>
+          <text x="140" y="286" text-anchor="middle" fill="rgba(100,116,139,0.6)" font-size="8">VLAN 10,60 · ACL · dot1x</text>
+          <text x="140" y="297" text-anchor="middle" fill="rgba(100,116,139,0.5)" font-size="7.5">Port-Security · DAI</text>
+
+          <rect x="258"  y="238" width="192" height="66" rx="7" fill="rgba(6,182,212,0.06)" stroke="rgba(6,182,212,0.22)" stroke-width="0.5"/>
+          <text x="354" y="258" text-anchor="middle" fill="rgba(103,232,249,0.8)" font-size="11.5" font-weight="600" font-family="Space Grotesk,sans-serif">Access SW 2</text>
+          <text x="354" y="273" text-anchor="middle" fill="rgba(100,116,139,0.8)" font-size="8.5" font-family="JetBrains Mono,monospace">DA — Đồ án</text>
+          <text x="354" y="286" text-anchor="middle" fill="rgba(100,116,139,0.6)" font-size="8">VLAN 20 · ACL · dot1x</text>
+          <text x="354" y="297" text-anchor="middle" fill="rgba(100,116,139,0.5)" font-size="7.5">Port-Security · DAI</text>
+
+          <rect x="472"  y="238" width="192" height="66" rx="7" fill="rgba(6,182,212,0.06)" stroke="rgba(6,182,212,0.22)" stroke-width="0.5"/>
+          <text x="568" y="258" text-anchor="middle" fill="rgba(103,232,249,0.8)" font-size="11.5" font-weight="600" font-family="Space Grotesk,sans-serif">Access SW 3</text>
+          <text x="568" y="273" text-anchor="middle" fill="rgba(100,116,139,0.8)" font-size="8.5" font-family="JetBrains Mono,monospace">TC · KT</text>
+          <text x="568" y="286" text-anchor="middle" fill="rgba(100,116,139,0.6)" font-size="8">VLAN 30,50 · ACL · dot1x</text>
+          <text x="568" y="297" text-anchor="middle" fill="rgba(100,116,139,0.5)" font-size="7.5">Port-Security · DAI</text>
+
+          <rect x="686"  y="238" width="192" height="66" rx="7" fill="rgba(249,115,22,0.06)" stroke="rgba(249,115,22,0.22)" stroke-width="0.5"/>
+          <text x="782" y="258" text-anchor="middle" fill="rgba(253,186,116,0.8)" font-size="11.5" font-weight="600" font-family="Space Grotesk,sans-serif">Access SW 4</text>
+          <text x="782" y="273" text-anchor="middle" fill="rgba(100,116,139,0.8)" font-size="8.5" font-family="JetBrains Mono,monospace">IoT Zone</text>
+          <text x="782" y="286" text-anchor="middle" fill="rgba(100,116,139,0.6)" font-size="8">VLAN 40 · ACL Strict</text>
+          <text x="782" y="297" text-anchor="middle" fill="rgba(100,116,139,0.5)" font-size="7.5">DHCP Snoop · DAI</text>
+
+          <!-- Core → Access uplinks -->
+          <line x1="250" y1="124" x2="140" y2="238" stroke="rgba(59,130,246,0.4)" stroke-width="1.2" marker-end="url(#arr)"/>
+          <line x1="268" y1="124" x2="354" y2="238" stroke="rgba(59,130,246,0.4)" stroke-width="1.2" marker-end="url(#arr)"/>
+          <line x1="295" y1="124" x2="568" y2="238" stroke="rgba(59,130,246,0.3)" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="312" y1="124" x2="782" y2="238" stroke="rgba(59,130,246,0.3)" stroke-width="1" marker-end="url(#arr)"/>
+
+          <!-- ===== WLAN LAYER ===== -->
+          <!-- AP Cluster A -->
+          <rect x="44" y="390" width="200" height="82" rx="7" fill="rgba(16,185,129,0.07)" stroke="rgba(16,185,129,0.22)" stroke-width="0.5"/>
+          <text x="144" y="410" text-anchor="middle" fill="rgba(110,231,183,0.85)" font-size="11.5" font-weight="600" font-family="Space Grotesk,sans-serif">Cụm AP — Khu A</text>
+          <text x="144" y="426" text-anchor="middle" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">WLC Managed · Roaming</text>
+          <text x="144" y="444" text-anchor="middle" fill="rgba(148,163,184,0.6)" font-size="13">📶 📶 📶</text>
+          <text x="144" y="463" text-anchor="middle" fill="rgba(100,116,139,0.6)" font-size="8">802.11ax · WPA3-Enterprise</text>
+
+          <!-- AP Cluster B -->
+          <rect x="260" y="390" width="200" height="82" rx="7" fill="rgba(16,185,129,0.07)" stroke="rgba(16,185,129,0.22)" stroke-width="0.5"/>
+          <text x="360" y="410" text-anchor="middle" fill="rgba(110,231,183,0.85)" font-size="11.5" font-weight="600" font-family="Space Grotesk,sans-serif">Cụm AP — Khu B</text>
+          <text x="360" y="426" text-anchor="middle" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">WLC Managed · Roaming</text>
+          <text x="360" y="444" text-anchor="middle" fill="rgba(148,163,184,0.6)" font-size="13">📶 📶 📶</text>
+          <text x="360" y="463" text-anchor="middle" fill="rgba(100,116,139,0.6)" font-size="8">802.11ax · WPA3-Enterprise</text>
+
+          <!-- Endpoints -->
+          <rect x="44" y="494" width="416" height="58" rx="7" fill="rgba(37,99,235,0.07)" stroke="rgba(59,130,246,0.2)" stroke-width="0.5"/>
+          <text x="252" y="516" text-anchor="middle" fill="rgba(147,197,253,0.8)" font-size="12" font-weight="600" font-family="Space Grotesk,sans-serif">~500 PC / Laptop</text>
+          <text x="252" y="531" text-anchor="middle" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">802.1X · DHCP · DNS · Inter-VLAN qua Core</text>
+          <text x="252" y="544" text-anchor="middle" fill="rgba(100,116,139,0.5)" font-size="8">NS · DA · TC · KT</text>
+
+          <!-- IoT Zone -->
+          <rect x="476" y="386" width="236" height="168" rx="7" fill="rgba(249,115,22,0.07)" stroke="rgba(249,115,22,0.22)" stroke-width="0.5"/>
+          <text x="594" y="407" text-anchor="middle" fill="rgba(253,186,116,0.85)" font-size="12" font-weight="700" font-family="Space Grotesk,sans-serif">IoT Zone — VLAN 40</text>
+          <text x="594" y="422" text-anchor="middle" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">Cách ly · ACL Strict</text>
+          <text x="594" y="446" text-anchor="middle" fill="rgba(148,163,184,0.7)" font-size="14">📷  🌡️  📺  🔌</text>
+          <text x="594" y="463" text-anchor="middle" fill="rgba(100,116,139,0.65)" font-size="8.5">Camera · Cảm biến · Smart Display</text>
+          <text x="594" y="480" text-anchor="middle" fill="rgba(100,116,139,0.5)" font-size="8" font-family="JetBrains Mono,monospace">192.168.40.0/24</text>
+          <text x="594" y="496" text-anchor="middle" fill="rgba(100,116,139,0.5)" font-size="8">Không truy cập mạng nội bộ</text>
+          <text x="594" y="515" text-anchor="middle" fill="rgba(100,116,139,0.45)" font-size="8" font-family="JetBrains Mono,monospace">Managed qua WLC</text>
+          <text x="594" y="545" text-anchor="middle" fill="rgba(100,116,139,0.35)" font-size="7.5" font-family="JetBrains Mono,monospace">DHCP Snooping · DAI bật</text>
+
+          <!-- Legend box -->
+          <rect x="726" y="382" width="216" height="172" rx="7" fill="rgba(4,8,15,0.7)" stroke="rgba(255,255,255,0.07)" stroke-width="0.5"/>
+          <text x="834" y="400" text-anchor="middle" fill="rgba(148,163,184,0.6)" font-size="9" font-family="Space Grotesk,sans-serif" font-weight="600">CHÚ THÍCH</text>
+          <line x1="742" y1="420" x2="778" y2="420" stroke="rgba(59,130,246,0.65)" stroke-width="1.3" marker-end="url(#arr)"/>
+          <text x="786" y="424" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">Uplink Trunk L3</text>
+          <line x1="742" y1="442" x2="778" y2="442" stroke="rgba(6,182,212,0.5)" stroke-width="1" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+          <text x="786" y="446" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">WLC → AP Mgmt</text>
+          <line x1="742" y1="464" x2="778" y2="464" stroke="rgba(249,115,22,0.55)" stroke-width="1" marker-end="url(#arr)"/>
+          <text x="786" y="468" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">IoT Link</text>
+          <line x1="742" y1="486" x2="778" y2="486" stroke="rgba(16,185,129,0.5)" stroke-width="1" marker-end="url(#arr)"/>
+          <text x="786" y="490" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">AP → Endpoint</text>
+          <line x1="742" y1="508" x2="778" y2="508" stroke="rgba(139,92,246,0.45)" stroke-width="0.8" stroke-dasharray="3 2"/>
+          <text x="786" y="512" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">RADIUS Auth</text>
+          <text x="834" y="540" text-anchor="middle" fill="rgba(100,116,139,0.35)" font-size="7.5" font-family="JetBrains Mono,monospace">AMM I · WLAN Enterprise</text>
+
+          <!-- Access → AP connections -->
+          <line x1="140" y1="304" x2="144" y2="390" stroke="rgba(6,182,212,0.3)" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="354" y1="304" x2="360" y2="390" stroke="rgba(6,182,212,0.3)" stroke-width="1" marker-end="url(#arr)"/>
+          <line x1="170" y1="304" x2="252" y2="494" stroke="rgba(6,182,212,0.18)" stroke-width="0.8" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+          <line x1="782" y1="304" x2="594" y2="386" stroke="rgba(249,115,22,0.38)" stroke-width="1" marker-end="url(#arr)"/>
+
+          <!-- WLC → APs dashed -->
+          <line x1="454" y1="138" x2="144" y2="390" stroke="rgba(6,182,212,0.18)" stroke-width="0.8" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+          <line x1="468" y1="138" x2="360" y2="390" stroke="rgba(6,182,212,0.18)" stroke-width="0.8" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <span class="sec-title">Luồng Roaming & Xác thực 802.1X</span>
+    </div>
+    <div class="diagram-panel">
+      <div class="diagram-bar">
+        <span class="diagram-bar-dot"></span>
+        <span class="diagram-bar-title">Sequence — PC → AP → WLC → RADIUS → Core DHCP</span>
+      </div>
+      <div class="diagram-body">
+        <svg viewBox="0 0 960 230" xmlns="http://www.w3.org/2000/svg" style="min-width:600px">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M2 2L8 5L2 8" fill="none" stroke="context-stroke" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+          </defs>
+          <!-- Boxes -->
+          <rect x="20"  y="55" width="140" height="64" rx="7" fill="rgba(37,99,235,0.09)"  stroke="rgba(59,130,246,0.3)"  stroke-width="0.6"/>
+          <text x="90"  y="76" text-anchor="middle" fill="rgba(147,197,253,0.85)" font-size="12" font-weight="600" font-family="Space Grotesk,sans-serif">PC / Laptop</text>
+          <text x="90"  y="91" text-anchor="middle" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">EAP Supplicant</text>
+          <text x="90" y="107" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8">Gửi credentials</text>
+
+          <rect x="200" y="55" width="140" height="64" rx="7" fill="rgba(16,185,129,0.08)"  stroke="rgba(16,185,129,0.28)"  stroke-width="0.6"/>
+          <text x="270" y="76" text-anchor="middle" fill="rgba(110,231,183,0.85)" font-size="12" font-weight="600" font-family="Space Grotesk,sans-serif">AP</text>
+          <text x="270" y="91" text-anchor="middle" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">Authenticator</text>
+          <text x="270" y="107" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8">EAPOL forward</text>
+
+          <rect x="380" y="55" width="140" height="64" rx="7" fill="rgba(6,182,212,0.09)"   stroke="rgba(6,182,212,0.3)"    stroke-width="0.6"/>
+          <text x="450" y="76" text-anchor="middle" fill="rgba(103,232,249,0.85)" font-size="12" font-weight="600" font-family="Space Grotesk,sans-serif">WLC</text>
+          <text x="450" y="91" text-anchor="middle" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">RADIUS Proxy</text>
+          <text x="450" y="107" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8">RADIUS-Request</text>
+
+          <rect x="560" y="55" width="140" height="64" rx="7" fill="rgba(139,92,246,0.09)"  stroke="rgba(139,92,246,0.3)"   stroke-width="0.6"/>
+          <text x="630" y="76" text-anchor="middle" fill="rgba(196,181,253,0.85)" font-size="12" font-weight="600" font-family="Space Grotesk,sans-serif">RADIUS</text>
+          <text x="630" y="91" text-anchor="middle" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">Auth Server</text>
+          <text x="630" y="107" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8">Accept + VLAN ID</text>
+
+          <rect x="740" y="55" width="148" height="64" rx="7" fill="rgba(37,99,235,0.09)"   stroke="rgba(59,130,246,0.3)"   stroke-width="0.6"/>
+          <text x="814" y="76" text-anchor="middle" fill="rgba(147,197,253,0.85)" font-size="12" font-weight="600" font-family="Space Grotesk,sans-serif">Core Switch</text>
+          <text x="814" y="91" text-anchor="middle" fill="rgba(100,116,139,0.7)" font-size="8.5" font-family="JetBrains Mono,monospace">DHCP Pool</text>
+          <text x="814" y="107" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8">IP → Client ✓</text>
+
+          <!-- Arrows forward -->
+          <line x1="160" y1="87" x2="200" y2="87" stroke="rgba(59,130,246,0.65)"  stroke-width="1.2" marker-end="url(#arr2)"/>
+          <line x1="340" y1="87" x2="380" y2="87" stroke="rgba(16,185,129,0.65)"  stroke-width="1.2" marker-end="url(#arr2)"/>
+          <line x1="520" y1="87" x2="560" y2="87" stroke="rgba(6,182,212,0.65)"   stroke-width="1.2" marker-end="url(#arr2)"/>
+          <line x1="700" y1="87" x2="740" y2="87" stroke="rgba(139,92,246,0.65)"  stroke-width="1.2" marker-end="url(#arr2)"/>
+
+          <!-- Step labels -->
+          <text x="180" y="76" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8.5" font-family="JetBrains Mono,monospace">①EAP</text>
+          <text x="360" y="76" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8.5" font-family="JetBrains Mono,monospace">②Relay</text>
+          <text x="540" y="76" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8.5" font-family="JetBrains Mono,monospace">③RADIUS</text>
+          <text x="720" y="76" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8.5" font-family="JetBrains Mono,monospace">④Accept</text>
+
+          <!-- Return arrow (DHCP) -->
+          <path d="M888 119 Q888 158 90 158 Q90 141 90 128" fill="none" stroke="rgba(15,244,198,0.3)" stroke-width="1" stroke-dasharray="5 3" marker-end="url(#arr2)"/>
+          <text x="490" y="174" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8.5" font-family="JetBrains Mono,monospace">⑤ IP từ DHCP Pool tương ứng VLAN → Client online ✓</text>
+
+          <!-- Roaming banner -->
+          <rect x="20" y="190" width="920" height="28" rx="5" fill="rgba(15,244,198,0.04)" stroke="rgba(15,244,198,0.1)" stroke-width="0.5"/>
+          <text x="480" y="208" text-anchor="middle" fill="rgba(100,116,139,0.55)" font-size="8.5" font-family="JetBrains Mono,monospace">★ ROAMING: WLC chuyển session giữa AP qua Fast BSS Transition (802.11r) / OKC — Không cần xác thực lại</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE: TRIỂN KHAI
+════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-deploy">
+<div class="wrap">
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <span class="sec-title">Quy trình triển khai — 6 giai đoạn</span>
+    </div>
+    <div class="info-box">
+      Thứ tự nghiêm ngặt: Core phải hoạt động trước Access → Access hoàn chỉnh trước WLAN. Mỗi giai đoạn có checklist nghiệm thu trước khi chuyển tiếp. Ước tính tổng thời gian: 3–4 tuần.
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-left"><div class="step-num">1</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>Thiết kế & Lập kế hoạch chi tiết</h4>
+          <p>Khảo sát thực địa toà nhà, lập sơ đồ mặt bằng, xác định vị trí đặt AP bằng Wireless Site Survey (Ekahau hoặc tương đương). Tính toán coverage, channel plan, capacity cho 500 thiết bị. Lập VLAN plan, IP addressing scheme, xác định số lượng thiết bị từng khu. Phê duyệt thiết kế trước khi mua sắm thiết bị.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-left"><div class="step-num">2</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>Lắp đặt hạ tầng vật lý</h4>
+          <p>Lắp đặt 2× Core Switch L3 vào rack trung tâm, cấu hình Stack/Cluster. Kéo cáp CAT6A từ tủ rack đến vị trí Access Switch từng tầng/khu. Gắn AP đúng vị trí site survey. Lắp đặt RADIUS Server và WLC vào rack. Đấu nối patch panel, test thông mạch 100% trước khi cấu hình.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-left"><div class="step-num">3</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>Cấu hình Core Switch L3</h4>
+          <p>Tạo 10 VLAN, cấu hình SVI (interface VLAN) làm default gateway, bật DHCP Server với pool riêng biệt và excluded-address đầy đủ. Cấu hình ip routing cho inter-VLAN. Kết nối uplink đến WLC, RADIUS, DNS. Áp dụng inter-VLAN ACL. Bật APT Protection và SNMP monitoring. Kiểm thử ping toàn bộ SVI trước khi tiếp tục.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-left"><div class="step-num">4</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>Cấu hình Access Switch & Bảo mật L2</h4>
+          <p>Cấu hình trunk port 802.1Q lên Core, native VLAN 99. Access port theo VLAN từng phòng ban. Áp dụng ACL inbound/outbound. Bật port-security (giới hạn MAC), BPDU Guard, Root Guard. Bật DHCP Snooping và Dynamic ARP Inspection trên mỗi VLAN. Cấu hình dot1x trên mỗi access port. Kiểm thử DHCP và connectivity trước khi tích hợp WLAN.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-left"><div class="step-num">5</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>Cấu hình WLC, AP & RADIUS</h4>
+          <p>Thêm tất cả AP vào WLC qua CAPWAP tunnel. Tạo WLAN Profile (SSID) cho từng phòng ban, map SSID→VLAN. Cấu hình RADIUS Server IP, shared secret trên WLC. Bật 802.1X, WPA3-Enterprise, PMF Required. Bật Fast Roaming: 802.11r (FT) và Opportunistic Key Caching (OKC). Cấu hình RADIUS Server: user/group database, EAP method, VLAN assignment attribute. Test xác thực với user thử nghiệm.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-left"><div class="step-num">6</div><div class="step-line"></div></div>
+        <div class="step-body">
+          <h4>Kiểm thử toàn diện & Nghiệm thu</h4>
+          <p>Test end-to-end toàn bộ VLAN. Xác thực 802.1X với user thật (đúng VLAN/sai VLAN). Test roaming: di chuyển laptop giữa các AP kiểm tra không drop. Test DHCP cấp đúng IP theo VLAN. Test ACL scenario (DA không vào KT, IoT cách ly). Đo throughput, coverage, latency. Kiểm tra IoT cách ly. Lập biên bản nghiệm thu, bàn giao tài liệu vận hành.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAGE: CẤU HÌNH
+════════════════════════════════════════════════════════════ -->
+<div class="page" id="page-config">
+<div class="wrap">
+
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <span class="sec-title">Lệnh cấu hình tham khảo</span>
+      <span class="sec-badge">Cisco IOS / IOS-XE</span>
+    </div>
+    <div class="info-box">
+      Cấu hình mẫu cho thiết bị Cisco. Điều chỉnh IP address, VLAN ID và credentials theo thực tế. Thứ tự thực hiện: Core Switch → Access Switch → RADIUS → WLC.
+    </div>
+
+    <div class="sub-head">1 — Core Switch L3: VLAN · SVI · DHCP</div>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><div class="code-dot"></div><div class="code-dot"></div><div class="code-dot"></div></div>
+        <span class="code-header-title">core-switch-l3.cfg — VLAN, SVI, DHCP Server</span>
+      </div>
+      <div class="code-body">
+<span class="cm">! ── Tạo VLAN ──────────────────────────────────</span>
+<span class="kw">vlan</span> <span class="ag">10</span>
+ name MGMT_VLAN
+<span class="kw">vlan</span> <span class="ag">20</span>
+ name DA_VLAN
+<span class="kw">vlan</span> <span class="ag">30</span>
+ name WLAN_TC_VLAN
+<span class="kw">vlan</span> <span class="ag">40</span>
+ name IOT_VLAN
+<span class="kw">vlan</span> <span class="ag">50</span>
+ name KT_VLAN
+<span class="kw">vlan</span> <span class="ag">60</span>
+ name NS_VLAN
+<span class="kw">vlan</span> <span class="ag">70</span>
+ name SERVER_VLAN
+<span class="kw">vlan</span> <span class="ag">80</span>
+ name GUEST_VLAN
+<span class="kw">vlan</span> <span class="ag">99</span>
+ name BLACKHOLE_NATIVE
+
+<span class="cm">! ── Bật IP Routing ───────────────────────────</span>
+<span class="kw">ip routing</span>
+
+<span class="cm">! ── SVI Gateway cho từng VLAN ──────────────</span>
+<span class="kw">interface</span> <span class="st">Vlan20</span>
+ description DA_VLAN_GATEWAY
+ ip address <span class="vl">192.168.20.1</span> 255.255.255.0
+ ip access-group <span class="ag">ACL_DA_IN</span> in
+ no shutdown
+
+<span class="cm">! (Lặp tương tự cho VLAN 10,30,40,50,60,70,80)</span>
+
+<span class="cm">! ── DHCP Server tại Core Switch ────────────</span>
+<span class="kw">ip dhcp excluded-address</span> <span class="vl">192.168.20.1</span> <span class="vl">192.168.20.20</span>
+
+<span class="kw">ip dhcp pool</span> <span class="ag">POOL_DA</span>
+ network <span class="vl">192.168.20.0</span> 255.255.255.0
+ default-router <span class="vl">192.168.20.1</span>
+ dns-server <span class="vl">192.168.70.53</span>
+ domain-name <span class="ag">amm1.local</span>
+ lease <span class="ag">1</span>
+
+<span class="cm">! ── Inter-VLAN ACL (ví dụ: DA không vào IoT) </span>
+<span class="kw">ip access-list extended</span> <span class="ag">ACL_DA_IN</span>
+ permit ip <span class="vl">192.168.20.0</span> 0.0.0.255 <span class="vl">192.168.70.0</span> 0.0.0.255
+ permit tcp <span class="vl">192.168.20.0</span> 0.0.0.255 any eq <span class="ag">80 443 53</span>
+ deny   ip <span class="vl">192.168.20.0</span> 0.0.0.255 <span class="vl">192.168.40.0</span> 0.0.0.255 log
+ deny   ip <span class="vl">192.168.20.0</span> 0.0.0.255 <span class="vl">192.168.10.0</span> 0.0.0.255 log
+ permit ip any any
+      </div>
+    </div>
+
+    <div class="sub-head">2 — Access Switch: Trunk · dot1x · Port Security</div>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><div class="code-dot"></div><div class="code-dot"></div><div class="code-dot"></div></div>
+        <span class="code-header-title">access-switch.cfg — Trunk, 802.1X, L2 Security</span>
+      </div>
+      <div class="code-body">
+<span class="cm">! ── Trunk port lên Core Switch ──────────────</span>
+<span class="kw">interface</span> <span class="st">GigabitEthernet0/1</span>
+ description UPLINK_TO_CORE
+ switchport mode trunk
+ switchport trunk native vlan <span class="ag">99</span>
+ switchport trunk allowed vlan <span class="ag">10,20,30,40,50,60,70,80</span>
+ spanning-tree guard root
+ no shutdown
+
+<span class="cm">! ── DHCP Snooping + DAI ─────────────────────</span>
+<span class="kw">ip dhcp snooping</span>
+ip dhcp snooping vlan <span class="ag">10,20,30,40,50,60,80</span>
+no ip dhcp snooping information option
+<span class="kw">ip arp inspection</span> vlan <span class="ag">10,20,30,40,50,60,80</span>
+
+<span class="cm">! ── Access port với 802.1X (PC phòng DA) ───</span>
+<span class="kw">interface</span> <span class="st">GigabitEthernet0/5</span>
+ description PC_PHONG_DA
+ switchport mode access
+ switchport access vlan <span class="ag">20</span>
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ ip dhcp snooping limit rate <span class="ag">15</span>
+ ip arp inspection limit rate <span class="ag">100</span>
+ dot1x pae authenticator
+ dot1x timeout quiet-period <span class="ag">10</span>
+ authentication port-control auto
+ authentication host-mode single-host
+ mab
+ storm-control broadcast level <span class="ag">20</span>
+ port-security maximum <span class="ag">2</span>
+ port-security violation restrict
+
+<span class="cm">! ── Kết nối trusted cho DHCP Snooping ──────</span>
+<span class="kw">interface</span> <span class="st">GigabitEthernet0/1</span>
+ ip dhcp snooping trust
+ ip arp inspection trust
+      </div>
+    </div>
+
+    <div class="sub-head">3 — RADIUS & AAA</div>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><div class="code-dot"></div><div class="code-dot"></div><div class="code-dot"></div></div>
+        <span class="code-header-title">radius-aaa.cfg + FreeRADIUS users</span>
+      </div>
+      <div class="code-body">
+<span class="cm">! ── AAA + RADIUS trên Switch/WLC ────────────</span>
+<span class="kw">aaa new-model</span>
+<span class="kw">aaa authentication</span> dot1x default group radius
+<span class="kw">aaa authorization</span> network default group radius
+<span class="kw">aaa accounting</span> dot1x default start-stop group radius
+
+<span class="kw">radius server</span> <span class="ag">RADIUS_PRIMARY</span>
+ address ipv4 <span class="vl">192.168.70.10</span> auth-port <span class="ag">1812</span> acct-port <span class="ag">1813</span>
+ key <span class="ag">AMM1_RadiusKey@2025</span>
+
+<span class="kw">dot1x system-auth-control</span>
+
+<span class="cm">! ── FreeRADIUS: /etc/freeradius/3.0/users ──</span>
+<span class="cm"># Người dùng phòng DA → VLAN 20</span>
+<span class="vl">nguyen.van.a</span>  Cleartext-Password := "<span class="ag">Pass@123</span>"
+              Tunnel-Type = <span class="ag">VLAN</span>,
+              Tunnel-Medium-Type = <span class="ag">IEEE-802</span>,
+              Tunnel-Private-Group-Id = "<span class="ag">20</span>"
+
+<span class="cm"># Người dùng IoT không xác thực → dùng MAB</span>
+<span class="cm"># MAC address của thiết bị IoT làm username</span>
+<span class="vl">aa-bb-cc-dd-ee-ff</span>  Cleartext-Password := "<span class="ag">aa-bb-cc-dd-ee-ff</span>"
+                     Tunnel-Type = <span class="ag">VLAN</span>,
+                     Tunnel-Medium-Type = <span class="ag">IEEE-802</span>,
+                     Tunnel-Private-Group-Id = "<span class="ag">40</span>"
+      </div>
+    </div>
+
+    <div class="sub-head">4 — WLC: WLAN Profile & Fast Roaming</div>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><div class="code-dot"></div><div class="code-dot"></div><div class="code-dot"></div></div>
+        <span class="code-header-title">wlc-config.txt — SSID, Roaming, Security</span>
+      </div>
+      <div class="code-body">
+<span class="cm">! ── WLAN Profiles (qua GUI hoặc CLI WLC) ────</span>
+<span class="cm">! SSID: AMM1-DA     → VLAN 20 · WPA3-Enterprise · 802.1X</span>
+<span class="cm">! SSID: AMM1-KT     → VLAN 50 · WPA3-Enterprise · 802.1X</span>
+<span class="cm">! SSID: AMM1-NS     → VLAN 60 · WPA3-Enterprise · 802.1X</span>
+<span class="cm">! SSID: AMM1-IOT    → VLAN 40 · WPA2-PSK (MAB cho IoT)</span>
+<span class="cm">! SSID: AMM1-GUEST  → VLAN 80 · WPA3-Personal · Internet only</span>
+
+<span class="cm">! ── RADIUS Server trên WLC ──────────────────</span>
+<span class="cm">! Primary RADIUS: 192.168.70.10 | Port: 1812 | Secret: AMM1_RadiusKey@2025</span>
+<span class="cm">! Accounting: 192.168.70.10 | Port: 1813</span>
+
+<span class="cm">! ── Fast Roaming Settings ───────────────────</span>
+<span class="cm">! 802.11r Fast BSS Transition : Enabled</span>
+<span class="cm">! Opportunistic Key Caching   : Enabled</span>
+<span class="cm">! PMF (Protected Mgmt Frames) : Required</span>
+<span class="cm">! Band Select (prefer 5GHz)   : Enabled</span>
+<span class="cm">! Load Balancing              : Enabled</span>
+<span class="cm">! ClientLink (802.11ac beam)  : Enabled (nếu AP hỗ trợ)</span>
+<span class="cm">! RRM (Radio Resource Mgmt)   : Auto Channel + Auto Power</span>
+
+<span class="cm">! ── AP Group Mapping ─────────────────────────</span>
+<span class="cm">! AP-Group-KhuA: AP01, AP02, AP03 → Tầng 1</span>
+<span class="cm">! AP-Group-KhuB: AP04, AP05, AP06 → Tầng 2</span>
+<span class="cm">! Roaming domain: toàn bộ AP cùng 1 Mobility Group</span>
+      </div>
+    </div>
+
+  </section>
+</div>
+</div>
+
+</main>
+
+<footer class="site-footer">
+  <span>AMM I — Hệ thống mạng WLAN Doanh nghiệp · 500 PC · 10 VLAN · 3-Tier Architecture</span>
+</footer>
+
+<script>
+(function(){
+  const tabs = document.querySelectorAll('.nav-tab');
+  const pages = document.querySelectorAll('.page');
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const id = tab.dataset.page;
+      tabs.forEach(t => t.classList.remove('active'));
+      pages.forEach(p => { p.classList.remove('active'); p.style.display='none'; });
+      tab.classList.add('active');
+      const pg = document.getElementById('page-' + id);
+      if(pg){
+        pg.style.display = 'block';
+        requestAnimationFrame(() => pg.classList.add('active'));
+      }
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  });
+
+  // Init first page
+  const first = document.getElementById('page-overview');
+  if(first) first.style.display = 'block';
+})();
+</script>
+</body>
+</html>
